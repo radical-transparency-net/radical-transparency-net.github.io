@@ -57,6 +57,65 @@ export function isTapGesture(start: ViewportPoint | null, end: ViewportPoint): b
   return Math.hypot(end.x - start.x, end.y - start.y) <= TAP_MOVE_THRESHOLD_PX;
 }
 
+export interface TapPanGuard {
+  onPointerDown: (pt: ViewportPoint) => void;
+  onPointerMove: (pt: ViewportPoint) => void;
+  onPointerUp: (pt: ViewportPoint) => void;
+  onPointerCancel: () => void;
+  onFocusCapture: () => void;
+  onKeyDownCapture: () => void;
+  onClick: () => void;
+  canTriggerClick: () => boolean;
+}
+
+/**
+ * Create a stateful drag-vs-tap guard for interactive map containers.
+ * Preserves active pointer origins across focus events fired on pointerdown
+ * while ensuring keyboard Tab/Enter activation without an active pointer works.
+ */
+export function createTapPanGuard(): TapPanGuard {
+  let pointerStart: ViewportPoint | null = null;
+  let wasTap = true;
+
+  return {
+    onPointerDown(pt: ViewportPoint) {
+      pointerStart = { x: pt.x, y: pt.y };
+      wasTap = true;
+    },
+    onPointerMove(pt: ViewportPoint) {
+      if (pointerStart && !isTapGesture(pointerStart, pt)) {
+        wasTap = false;
+      }
+    },
+    onPointerUp(pt: ViewportPoint) {
+      if (pointerStart) {
+        wasTap = wasTap && isTapGesture(pointerStart, pt);
+        pointerStart = null;
+      }
+    },
+    onPointerCancel() {
+      pointerStart = null;
+      wasTap = false;
+    },
+    onFocusCapture() {
+      if (pointerStart === null) {
+        wasTap = true;
+      }
+    },
+    onKeyDownCapture() {
+      pointerStart = null;
+      wasTap = true;
+    },
+    onClick() {
+      pointerStart = null;
+      wasTap = true;
+    },
+    canTriggerClick() {
+      return wasTap;
+    },
+  };
+}
+
 /**
  * Compute rendered pixel dimensions and horizontal scrollability for a hex-lace map.
  * Enforces MIN_LEGIBLE_SCALE (0.68) in 'auto' mode so wide maps stay legible on narrow phones.

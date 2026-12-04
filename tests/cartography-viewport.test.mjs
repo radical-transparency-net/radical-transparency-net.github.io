@@ -205,3 +205,42 @@ test('InteractiveHexMap renders toolbar, status strip, optional legend, and hand
   assert.match(html, /layer-tullegrond/);
   assert.doesNotMatch(html, /NaN|Infinity|undefined/);
 });
+
+test('createTapPanGuard preserves pointer origin across focus on pointerdown and supports keyboard Tab/Enter', async () => {
+  const { createTapPanGuard } = await loadTsModule('src/cartography/viewport.ts');
+
+  const guard = createTapPanGuard();
+  assert.equal(guard.canTriggerClick(), true);
+
+  // Regression: dragging >8px starting on a focusable <a href> fires focus on pointerdown
+  guard.onPointerDown({ x: 100, y: 100 });
+  guard.onFocusCapture();
+  guard.onPointerMove({ x: 118, y: 100 });
+  guard.onPointerUp({ x: 118, y: 100 });
+  assert.equal(guard.canTriggerClick(), false, 'Focus during pointerdown must not clear drag origin');
+  guard.onClick();
+  assert.equal(guard.canTriggerClick(), true, 'Bubbling click resets guard after suppression');
+
+  // Panning >8px and returning near origin still counts as a pan
+  guard.onPointerDown({ x: 50, y: 50 });
+  guard.onFocusCapture();
+  guard.onPointerMove({ x: 75, y: 50 });
+  guard.onPointerUp({ x: 52, y: 50 });
+  assert.equal(guard.canTriggerClick(), false);
+
+  // Keyboard Tab (focus without active pointer) + Enter restores activation even if prior drag fired no click
+  guard.onFocusCapture();
+  assert.equal(guard.canTriggerClick(), true);
+
+  guard.onPointerDown({ x: 100, y: 100 });
+  guard.onPointerUp({ x: 125, y: 100 });
+  assert.equal(guard.canTriggerClick(), false);
+  guard.onKeyDownCapture();
+  assert.equal(guard.canTriggerClick(), true);
+
+  // Tap <=8px with focus on <a href> still allows click
+  guard.onPointerDown({ x: 200, y: 200 });
+  guard.onFocusCapture();
+  guard.onPointerUp({ x: 204, y: 203 });
+  assert.equal(guard.canTriggerClick(), true);
+});

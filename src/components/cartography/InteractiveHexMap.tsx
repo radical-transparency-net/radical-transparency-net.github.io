@@ -6,10 +6,10 @@ import type { ThemeMode } from '../../cartography/types';
 import {
   clampZoom,
   computeViewportLayout,
-  isTapGesture,
+  createTapPanGuard,
   MAX_ZOOM,
   MIN_ZOOM,
-  type ViewportPoint,
+  type TapPanGuard,
   type ViewportZoomMode,
 } from '../../cartography/viewport';
 import { getHexMapById } from '../../data/cartography';
@@ -41,8 +41,10 @@ export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
   );
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const pointerStartRef = useRef<ViewportPoint | null>(null);
-  const wasTapRef = useRef<boolean>(true);
+  const gestureGuardRef = useRef<TapPanGuard | null>(null);
+  if (!gestureGuardRef.current) {
+    gestureGuardRef.current = createTapPanGuard();
+  }
 
   const [containerWidth, setContainerWidth] = useState<number>(0);
   const [zoomMode, setZoomMode] = useState<ViewportZoomMode>(initialView);
@@ -89,7 +91,10 @@ export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
     return undefined;
   }, [spec]);
 
-  const canTriggerClick = useCallback(() => wasTapRef.current, []);
+  const canTriggerClick = useCallback(
+    () => gestureGuardRef.current?.canTriggerClick() ?? true,
+    [],
+  );
   const handleNavigateInternal = useCallback(
     (to: string) => {
       navigate(to);
@@ -130,23 +135,15 @@ export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    pointerStartRef.current = { x: e.clientX, y: e.clientY };
-    wasTapRef.current = true;
+    gestureGuardRef.current?.onPointerDown({ x: e.clientX, y: e.clientY });
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    gestureGuardRef.current?.onPointerMove({ x: e.clientX, y: e.clientY });
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (pointerStartRef.current) {
-      wasTapRef.current = isTapGesture(pointerStartRef.current, {
-        x: e.clientX,
-        y: e.clientY,
-      });
-      pointerStartRef.current = null;
-    }
-  };
-
-  const resetGestureGuard = () => {
-    pointerStartRef.current = null;
-    wasTapRef.current = true;
+    gestureGuardRef.current?.onPointerUp({ x: e.clientX, y: e.clientY });
   };
 
   const useExplicitPixelWidth =
@@ -243,11 +240,12 @@ export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
       <div
         ref={scrollContainerRef}
         onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
-        onPointerCancel={resetGestureGuard}
-        onKeyDownCapture={resetGestureGuard}
-        onFocusCapture={resetGestureGuard}
-        onClick={resetGestureGuard}
+        onPointerCancel={() => gestureGuardRef.current?.onPointerCancel()}
+        onKeyDownCapture={() => gestureGuardRef.current?.onKeyDownCapture()}
+        onFocusCapture={() => gestureGuardRef.current?.onFocusCapture()}
+        onClick={() => gestureGuardRef.current?.onClick()}
         className={`w-full overflow-x-auto overscroll-x-contain rounded-lg border ${
           isDark ? 'border-[#213145]' : 'border-surface-container-high/60'
         }`}
