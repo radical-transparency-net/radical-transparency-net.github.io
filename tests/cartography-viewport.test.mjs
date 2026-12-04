@@ -1,0 +1,207 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { StaticRouter } from 'react-router-dom/server.js';
+import * as ReactRouterDom from 'react-router-dom';
+import { build } from 'esbuild';
+import { loadTsModule } from './helpers.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '..');
+
+async function loadReactRouterTsxModule(relPath) {
+  const pkgUrl = pathToFileURL(path.resolve(REPO_ROOT, 'package.json')).href;
+  const reactKeys = Object.keys(React).filter(
+    (k) => /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) && k !== 'default',
+  );
+  const routerKeys = Object.keys(ReactRouterDom).filter(
+    (k) => /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) && k !== 'default',
+  );
+
+  const sharedDepsPlugin = {
+    name: 'shared-react-and-router',
+    setup(b) {
+      b.onResolve({ filter: /^(react(\/jsx-runtime|\/jsx-dev-runtime)?|react-router-dom)$/ }, (args) => ({
+        path: args.path,
+        namespace: 'shared-deps',
+      }));
+      b.onLoad({ filter: /.*/, namespace: 'shared-deps' }, (args) => {
+        if (args.path === 'react') {
+          return {
+            contents: [
+              `import { createRequire } from 'node:module';`,
+              `const require = createRequire(${JSON.stringify(pkgUrl)});`,
+              `const mod = require('react');`,
+              `export default mod;`,
+              `export const { ${reactKeys.join(', ')} } = mod;`,
+            ].join('\n'),
+            loader: 'js',
+          };
+        }
+        if (args.path === 'react-router-dom') {
+          return {
+            contents: [
+              `import { createRequire } from 'node:module';`,
+              `const require = createRequire(${JSON.stringify(pkgUrl)});`,
+              `const mod = require('react-router-dom');`,
+              `export default mod;`,
+              `export const { ${routerKeys.join(', ')} } = mod;`,
+            ].join('\n'),
+            loader: 'js',
+          };
+        }
+        return {
+          contents: [
+            `import { createRequire } from 'node:module';`,
+            `const require = createRequire(${JSON.stringify(pkgUrl)});`,
+            `const mod = require(${JSON.stringify(args.path)});`,
+            `export default mod;`,
+            `export const { jsx, jsxs, Fragment, jsxDEV } = mod;`,
+          ].join('\n'),
+          loader: 'js',
+        };
+      });
+    },
+  };
+
+  const entry = path.resolve(REPO_ROOT, relPath);
+  const result = await build({
+    entryPoints: [entry],
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    write: false,
+    logLevel: 'silent',
+    plugins: [sharedDepsPlugin],
+  });
+  const code = result.outputFiles[0].text;
+  const encoded = Buffer.from(code, 'utf8').toString('base64');
+  return import(`data:text/javascript;base64,${encoded}`);
+}
+
+test('viewport helpers maintain 0.68 legibility floor on phones and discriminate pan vs tap', async () => {
+  const {
+    MIN_LEGIBLE_SCALE,
+    MIN_ZOOM,
+    MAX_ZOOM,
+    TAP_MOVE_THRESHOLD_PX,
+    clampZoom,
+    isTapGesture,
+    computeViewportLayout,
+  } = await loadTsModule('src/cartography/viewport.ts');
+
+  assert.equal(MIN_LEGIBLE_SCALE, 0.68);
+  assert.equal(MIN_ZOOM, 0.5);
+  assert.equal(MAX_ZOOM, 2.0);
+  assert.equal(TAP_MOVE_THRESHOLD_PX, 8);
+  assert.equal(clampZoom(0.1), 0.5);
+  assert.equal(clampZoom(3.5), 2.0);
+  assert.equal(clampZoom(1.25), 1.25);
+  assert.equal(clampZoom(Number.NaN), 1);
+
+  // Review Focus #4: wide overview map on 360px phone must switch to scrollable legible width
+  const phoneWide = computeViewportLayout({
+    containerWidth: 360,
+    mapWidth: 1050,
+    mapHeight: 600,
+    zoomMode: 'auto',
+    zoomFactor: 1,
+  });
+  assert.equal(phoneWide.isScrollable, true);
+  assert.equal(phoneWide.renderWidth, Math.round(1050 * 0.68));
+  assert.ok(phoneWide.effectiveScale >= 0.68);
+
+  // Compact map on 360px phone fits cleanly without horizontal scrolling
+  const phoneCompact = computeViewportLayout({
+    containerWidth: 360,
+    mapWidth: 480,
+    mapHeight: 320,
+    zoomMode: 'auto',
+    zoomFactor: 1,
+  });
+  assert.equal(phoneCompact.isScrollable, false);
+  assert.equal(phoneCompact.renderWidth, 360);
+
+  // Explicit 'fit' mode (Home preview card) fits container without scrollbar
+  const homePreview = computeViewportLayout({
+    containerWidth: 420,
+    mapWidth: 1050,
+    mapHeight: 600,
+    zoomMode: 'fit',
+    zoomFactor: 1,
+  });
+  assert.equal(homePreview.isScrollable, false);
+  assert.equal(homePreview.renderWidth, 420);
+
+  // Manual zoom clamps and toggles scrollability relative to containerWidth
+  const manualZoomed = computeViewportLayout({
+    containerWidth: 600,
+    mapWidth: 1000,
+    mapHeight: 500,
+    zoomMode: 'manual',
+    zoomFactor: 1.5,
+  });
+  assert.equal(manualZoomed.renderWidth, 1500);
+  assert.equal(manualZoomed.renderHeight, 750);
+  assert.equal(manualZoomed.isScrollable, true);
+  assert.equal(manualZoomed.effectiveScale, 1.5);
+
+  // Unmeasured containerWidth <= 0 yields finite, positive dimensions
+  const unmeasured = computeViewportLayout({
+    containerWidth: 0,
+    mapWidth: 1050,
+    mapHeight: 600,
+    zoomMode: 'auto',
+    zoomFactor: 1,
+  });
+  assert.equal(unmeasured.renderWidth, 1050);
+  assert.equal(unmeasured.renderHeight, 600);
+  assert.equal(unmeasured.isScrollable, false);
+  assert.equal(unmeasured.effectiveScale, 1);
+
+  // Drag-vs-tap discrimination at 8px threshold
+  assert.equal(isTapGesture({ x: 100, y: 100 }, { x: 105, y: 105 }), true);
+  assert.equal(isTapGesture({ x: 100, y: 100 }, { x: 108, y: 100 }), true);
+  assert.equal(isTapGesture({ x: 100, y: 100 }, { x: 112, y: 100 }), false);
+  assert.equal(isTapGesture(null, { x: 112, y: 100 }), true);
+});
+
+test('InteractiveHexMap renders toolbar, status strip, optional legend, and handles unknown mapId', async () => {
+  const { InteractiveHexMap } = await loadReactRouterTsxModule(
+    'src/components/cartography/InteractiveHexMap.tsx',
+  );
+
+  const missingHtml = renderToStaticMarkup(
+    React.createElement(
+      StaticRouter,
+      { location: '/' },
+      React.createElement(InteractiveHexMap, { mapId: 'does-not-exist' }),
+    ),
+  );
+  assert.equal(missingHtml, '');
+
+  const html = renderToStaticMarkup(
+    React.createElement(
+      StaticRouter,
+      { location: '/' },
+      React.createElement(InteractiveHexMap, {
+        mapId: 'rt-patterns-overview',
+        initialView: 'fit',
+        compact: true,
+        showLegendDefault: true,
+      }),
+    ),
+  );
+
+  assert.match(html, /type="button"/);
+  assert.match(html, />Fit</);
+  assert.match(html, />100%</);
+  assert.match(html, />Legend</);
+  assert.match(html, /min-h-\[44px\]/);
+  assert.match(html, /aria-label="Cartography legend"/);
+  assert.match(html, /layer-tullegrond/);
+  assert.doesNotMatch(html, /NaN|Infinity|undefined/);
+});
