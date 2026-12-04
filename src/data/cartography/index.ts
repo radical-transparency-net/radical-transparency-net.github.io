@@ -27,8 +27,17 @@ export const hexMapsById: Record<string, HexMapSpec<LinkRefId>> = {
   ...Object.fromEntries(Object.values(patternMapSpecs).map((spec) => [spec.id, spec])),
 };
 
+const hasOwn = (obj: object, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(obj, key);
+
 /** Resolve a declarative hex-lace map spec by canonical map ID or pattern slug (e.g. 'rt-p01'). */
 export function getHexMapById(id: string): HexMapSpec<LinkRefId> | undefined {
   const normalized = id.trim().toLowerCase();
-  return hexMapsById[normalized] ?? patternMapSpecs[normalized];
+  if (hasOwn(hexMapsById, normalized)) {
+    return hexMapsById[normalized];
+  }
+  if (hasOwn(patternMapSpecs, normalized)) {
+    return patternMapSpecs[normalized];
+  }
+  return undefined;
 }

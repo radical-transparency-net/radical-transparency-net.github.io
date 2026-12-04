@@ -122,6 +122,10 @@ test('HexMapSvg scopes defs IDs per instance, renders native links, and legend c
   const legendText = decodeHtmlEntities(legendHtml);
   for (const fam of Object.values(CARTOGRAPHY_TOKENS.families)) {
     assert.ok(legendText.includes(fam.label), `Legend missing family ${fam.label}`);
+    assert.ok(
+      legendText.includes(`title="${fam.relations.join(', ')}"`),
+      `Legend missing relation title tooltip for ${fam.label}`,
+    );
   }
   for (const st of Object.values(CARTOGRAPHY_TOKENS.styles)) {
     assert.ok(legendText.includes(st.label), `Legend missing style ${st.label}`);
@@ -249,6 +253,20 @@ test('HexMapSvg renders 5 layers, hit targets, active dimming, detached rim, dar
   });
   assert.equal(prevented, true);
   assert.equal(navigatedTo, null);
+
+  // Standalone <HexMapSvg> without onNavigateInternal preserves native #<to> hash navigation
+  prevented = false;
+  handleHexLinkClick(makeEvent(), linkRegistry['rt-p02'], {
+    canTriggerClick: () => true,
+  });
+  assert.equal(prevented, false);
+
+  // Drag suppression still cancels native navigation even when onNavigateInternal is omitted
+  prevented = false;
+  handleHexLinkClick(makeEvent(), linkRegistry['rt-p02'], {
+    canTriggerClick: () => false,
+  });
+  assert.equal(prevented, true);
 
   // Focus-visible and reduced-motion CSS guards
   const css = fs.readFileSync(path.resolve(REPO_ROOT, 'src/index.css'), 'utf8');

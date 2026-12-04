@@ -6,6 +6,7 @@
 export const MIN_LEGIBLE_SCALE = 0.68;
 export const MIN_ZOOM = 0.5;
 export const MAX_ZOOM = 2.0;
+export const ZOOM_STEP = 0.25;
 export const TAP_MOVE_THRESHOLD_PX = 8;
 
 export type ViewportZoomMode = 'auto' | 'fit' | 'manual';
@@ -36,6 +37,58 @@ export function clampZoom(value: number): number {
     return 1;
   }
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
+}
+
+/**
+ * Determine whether stepping zoom in the given direction (-1 out, +1 in)
+ * stays valid relative to [MIN_ZOOM, MAX_ZOOM] without inverting direction.
+ */
+export function canStepZoom(baseScale: number, direction: -1 | 1): boolean {
+  if (!Number.isFinite(baseScale)) {
+    return false;
+  }
+  return direction < 0 ? baseScale > MIN_ZOOM : baseScale < MAX_ZOOM;
+}
+
+/**
+ * Step a zoom scale by delta, clamping within [MIN_ZOOM, MAX_ZOOM] and
+ * returning baseScale unchanged when already at or past that bound.
+ */
+export function stepZoomScale(baseScale: number, delta: number): number {
+  if (!Number.isFinite(baseScale)) {
+    return 1;
+  }
+  if (!Number.isFinite(delta) || delta === 0) {
+    return clampZoom(baseScale);
+  }
+  const direction: -1 | 1 = delta < 0 ? -1 : 1;
+  if (!canStepZoom(baseScale, direction)) {
+    return baseScale;
+  }
+  return clampZoom(Math.round((baseScale + delta) * 100) / 100);
+}
+
+export interface ZoomControlState {
+  baseScale: number;
+  atMinZoom: boolean;
+  atMaxZoom: boolean;
+}
+
+/**
+ * Compute the active zoom baseline and disabled boundary flags across
+ * 'auto', 'fit', and 'manual' viewport modes.
+ */
+export function getZoomControlState(
+  zoomMode: ViewportZoomMode,
+  zoomFactor: number,
+  effectiveScale: number,
+): ZoomControlState {
+  const baseScale = zoomMode === 'manual' ? clampZoom(zoomFactor) : effectiveScale;
+  return {
+    baseScale,
+    atMinZoom: !canStepZoom(baseScale, -1),
+    atMaxZoom: !canStepZoom(baseScale, 1),
+  };
 }
 
 /**

@@ -244,3 +244,72 @@ test('createTapPanGuard preserves pointer origin across focus on pointerdown and
   guard.onPointerUp({ x: 204, y: 203 });
   assert.equal(guard.canTriggerClick(), true);
 });
+
+test('zoom helpers disable out-of-range steps in fit/auto modes and avoid direction inversion', async () => {
+  const {
+    ZOOM_STEP,
+    canStepZoom,
+    stepZoomScale,
+    getZoomControlState,
+    computeViewportLayout,
+  } = await loadTsModule('src/cartography/viewport.ts');
+  const { getStatusBadgeClasses } = await loadReactRouterTsxModule(
+    'src/components/cartography/InteractiveHexMap.tsx',
+  );
+
+  assert.equal(ZOOM_STEP, 0.25);
+
+  // Fit mode with wide map in narrow container -> effectiveScale ~0.34 (< MIN_ZOOM = 0.5)
+  const fitSmall = computeViewportLayout({
+    containerWidth: 360,
+    mapWidth: 1050,
+    mapHeight: 600,
+    zoomMode: 'fit',
+    zoomFactor: 1,
+  });
+  assert.ok(fitSmall.effectiveScale < 0.5);
+  const smallState = getZoomControlState('fit', 1, fitSmall.effectiveScale);
+  assert.equal(smallState.atMinZoom, true, 'Zoom-out (-) must be disabled when fit scale < 0.5');
+  assert.equal(smallState.atMaxZoom, false);
+  assert.equal(canStepZoom(fitSmall.effectiveScale, -1), false);
+  assert.equal(canStepZoom(fitSmall.effectiveScale, 1), true);
+  assert.equal(stepZoomScale(fitSmall.effectiveScale, -ZOOM_STEP), fitSmall.effectiveScale);
+  const steppedInFromSmall = stepZoomScale(fitSmall.effectiveScale, ZOOM_STEP);
+  assert.ok(steppedInFromSmall > fitSmall.effectiveScale);
+  assert.equal(steppedInFromSmall, 0.59);
+  assert.equal(stepZoomScale(0.2, ZOOM_STEP), 0.5);
+
+  // Auto mode with compact map in wide container -> effectiveScale = 2.25 (> MAX_ZOOM = 2.0)
+  const autoWide = computeViewportLayout({
+    containerWidth: 720,
+    mapWidth: 320,
+    mapHeight: 240,
+    zoomMode: 'auto',
+    zoomFactor: 1,
+  });
+  assert.equal(autoWide.effectiveScale, 2.25);
+  const wideState = getZoomControlState('auto', 1, autoWide.effectiveScale);
+  assert.equal(wideState.atMinZoom, false);
+  assert.equal(wideState.atMaxZoom, true, 'Zoom-in (+) must be disabled when auto scale > 2.0');
+  assert.equal(canStepZoom(autoWide.effectiveScale, -1), true);
+  assert.equal(canStepZoom(autoWide.effectiveScale, 1), false);
+  assert.equal(stepZoomScale(autoWide.effectiveScale, ZOOM_STEP), autoWide.effectiveScale);
+  assert.equal(stepZoomScale(autoWide.effectiveScale, -ZOOM_STEP), 2.0);
+  assert.equal(stepZoomScale(2.4, -ZOOM_STEP), 2.0);
+
+  // Exact bounds at MIN_ZOOM (0.5) and MAX_ZOOM (2.0) across modes
+  assert.equal(getZoomControlState('fit', 1, 0.5).atMinZoom, true);
+  assert.equal(getZoomControlState('fit', 1, 0.5).atMaxZoom, false);
+  assert.equal(getZoomControlState('auto', 1, 2.0).atMinZoom, false);
+  assert.equal(getZoomControlState('auto', 1, 2.0).atMaxZoom, true);
+  assert.equal(getZoomControlState('manual', 0.5, 0.5).atMinZoom, true);
+  assert.equal(getZoomControlState('manual', 2.0, 2.0).atMaxZoom, true);
+  assert.equal(stepZoomScale(1.0, ZOOM_STEP), 1.25);
+  assert.equal(stepZoomScale(1.0, -ZOOM_STEP), 0.75);
+
+  // Dark-theme status badges use high-contrast light-on-dark tokens
+  assert.match(getStatusBadgeClasses('internal', 'dark'), /text-\[#9fc0ff\]/);
+  assert.match(getStatusBadgeClasses('external', 'dark'), /text-\[#72e6c4\]/);
+  assert.match(getStatusBadgeClasses('internal', 'light'), /text-secondary/);
+  assert.match(getStatusBadgeClasses('external', 'light'), /text-on-tertiary-container/);
+});

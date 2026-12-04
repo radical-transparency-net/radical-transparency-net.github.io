@@ -115,6 +115,13 @@ test('all 11 maps expose canonical IDs, clean non-colliding geometry, and Spec Â
   assert.equal(Object.keys(patternMapSpecs).length, 9);
   assert.equal(getHexMapById('rt-p01')?.id, 'rt-p01-profile-declaration');
   assert.equal(getHexMapById('non-existent'), undefined);
+  for (const protoKey of ['toString', 'constructor', '__proto__', 'valueOf', 'hasOwnProperty']) {
+    assert.equal(
+      getHexMapById(protoKey),
+      undefined,
+      `Prototype key ${protoKey} must return undefined`,
+    );
+  }
 
   for (const mapId of ALL_HEX_MAP_IDS) {
     const spec = hexMapsById[mapId];

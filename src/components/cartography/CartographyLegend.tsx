@@ -59,6 +59,7 @@ export const CartographyLegend: React.FC<CartographyLegendProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {families.map(([key, fam]) => {
             const color = fam[theme];
+            const relationsLabel = fam.relations.join(', ');
             return (
               <div key={key} className={`flex items-start gap-2.5 px-3 py-2 ${cardCls}`}>
                 <svg
@@ -87,8 +88,11 @@ export const CartographyLegend: React.FC<CartographyLegendProps> = ({
                     {fam.label}
                   </div>
                   {!compact && (
-                    <div className={`font-label-code-sm text-label-code-sm truncate ${mutedCls}`}>
-                      {fam.relations.join(', ')}
+                    <div
+                      title={relationsLabel}
+                      className={`font-label-code-sm text-label-code-sm truncate ${mutedCls}`}
+                    >
+                      {relationsLabel}
                     </div>
                   )}
                 </div>

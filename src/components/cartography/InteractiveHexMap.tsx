@@ -4,11 +4,12 @@ import { computeMapLayout } from '../../cartography/geometry';
 import { CARTOGRAPHY_TOKENS } from '../../cartography/tokens';
 import type { ThemeMode } from '../../cartography/types';
 import {
-  clampZoom,
+  canStepZoom,
   computeViewportLayout,
   createTapPanGuard,
-  MAX_ZOOM,
-  MIN_ZOOM,
+  getZoomControlState,
+  stepZoomScale,
+  ZOOM_STEP,
   type TapPanGuard,
   type ViewportZoomMode,
 } from '../../cartography/viewport';
@@ -24,7 +25,17 @@ export interface InteractiveHexMapProps {
   theme?: ThemeMode;
 }
 
-const ZOOM_STEP = 0.25;
+/** Return theme-calibrated status badge styling for internal and external map links. */
+export function getStatusBadgeClasses(kind: 'internal' | 'external', theme: ThemeMode): string {
+  if (kind === 'internal') {
+    return theme === 'dark'
+      ? 'bg-[#729eff]/20 text-[#9fc0ff]'
+      : 'bg-secondary/15 text-secondary';
+  }
+  return theme === 'dark'
+    ? 'bg-[#43d1a8]/20 text-[#72e6c4]'
+    : 'bg-on-tertiary-container/15 text-on-tertiary-container';
+}
 
 export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
   mapId,
@@ -56,6 +67,9 @@ export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
     setZoomMode(initialView);
     setZoomFactor(1);
     setActiveInfo(null);
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollLeft = 0;
+    }
   }, [mapId, initialView]);
 
   useEffect(() => {
@@ -114,14 +128,22 @@ export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
     zoomFactor,
   });
 
-  const baseScale = zoomMode === 'manual' ? zoomFactor : viewport.effectiveScale;
-  const atMinZoom = zoomMode === 'manual' && zoomFactor <= MIN_ZOOM;
-  const atMaxZoom = zoomMode === 'manual' && zoomFactor >= MAX_ZOOM;
+  const { baseScale, atMinZoom, atMaxZoom } = getZoomControlState(
+    zoomMode,
+    zoomFactor,
+    viewport.effectiveScale,
+  );
 
   const stepZoom = (delta: number) => {
-    const next = clampZoom(Math.round((baseScale + delta) * 100) / 100);
+    if (!Number.isFinite(delta) || delta === 0) {
+      return;
+    }
+    const direction: -1 | 1 = delta < 0 ? -1 : 1;
+    if (!canStepZoom(baseScale, direction)) {
+      return;
+    }
     setZoomMode('manual');
-    setZoomFactor(next);
+    setZoomFactor(stepZoomScale(baseScale, delta));
   };
 
   const handleFit = () => {
@@ -270,11 +292,7 @@ export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
           <>
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <span
-                className={`inline-flex items-center px-2 py-0.5 rounded font-label-code-sm text-label-code-sm font-semibold ${
-                  activeInfo.target.kind === 'internal'
-                    ? 'bg-secondary/15 text-secondary'
-                    : 'bg-on-tertiary-container/15 text-on-tertiary-container'
-                }`}
+                className={`inline-flex items-center px-2 py-0.5 rounded font-label-code-sm text-label-code-sm font-semibold ${getStatusBadgeClasses(activeInfo.target.kind, theme)}`}
               >
                 {activeInfo.target.kind === 'internal'
                   ? `Pattern → ${activeInfo.target.label}`

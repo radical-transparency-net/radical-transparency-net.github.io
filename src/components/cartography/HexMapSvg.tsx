@@ -66,9 +66,9 @@ export function handleHexLinkClick(
   if (target.kind === 'internal') {
     const isUnmodifiedPrimary =
       !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0;
-    if (isUnmodifiedPrimary) {
+    if (isUnmodifiedPrimary && options.onNavigateInternal) {
       event.preventDefault();
-      options.onNavigateInternal?.(target.to);
+      options.onNavigateInternal(target.to);
     }
   }
 }
