@@ -8,6 +8,7 @@ Practical agreements, architectural baselines, contributor profiles, and ecosyst
 
 | Date | Document | Summary | Status |
 | :--- | :--- | :--- | :--- |
+| 2026-12-04 | [Interactive 60° Hex-Lace Pattern Maps Design Specification](2026-12-04-interactive-hex-lace-maps-design.md) | Architectural design for translating the 60-degree hex-lace cartography system into native interactive, mobile-responsive React/SVG maps for RT-P01–RT-P09, the Master Map, and Profile Subjects. | Proposed |
 | 2026-11-26 | [External Alignment Dossier & Foundational Framing](2026-11-26-external-alignment-dossier.md) | Consolidated external alignment notes (OGC, CDIF, FAIR Signposting, ODIS, EOSC, DSSC/SIMPL, FIP) and foundational adoption arguments migrated from the incubator repository. | Active Baseline |
 | 2026-11-26 | [Portal Content Redesign & Ecosystem Alignment Specification](2026-11-26-portal-content-redesign-design.md) | Architectural design for replacing portal lorem-ipsum/draft content with RT-Patterns (RT-P01–RT-P10), beta tools, semantic assets, v1.0 branding, and preserved legacy components. | Active Baseline |
 | 2026-11-26 | [Portal Repository Triage & Asset Mapping Registry](2026-11-26-portal-repo-triage.md) | Canonical registry mapping radical-transparency-net repositories to portal routes, src/data modules, public/assets subfolders, and preserved reusable components. | Active Baseline |
