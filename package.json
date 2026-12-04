@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "cartography:export": "node scripts/export-pattern-svgs.mjs",
     "cape:index": "node scripts/update-cape-index.mjs",
     "verify": "npm run cape:index && tsc -b && vite build"
   },

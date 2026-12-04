@@ -42,6 +42,7 @@ export interface PatternItem {
   goal: string;
   motivation: string;
   cautionNote?: string;
+  mapId?: string;
   svgPath?: string;
   textDiagram?: string;
   encodingTitle: string;

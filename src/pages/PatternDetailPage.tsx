@@ -136,6 +136,7 @@ export const PatternDetailPage: React.FC = () => {
             Architecture Sketch
           </h2>
           <PatternDiagramViewer
+            mapId={pattern.mapId}
             svgPath={pattern.svgPath}
             textDiagram={pattern.textDiagram}
             alt={`${pattern.code} ${pattern.title} architecture diagram`}

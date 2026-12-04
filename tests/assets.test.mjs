@@ -34,7 +34,16 @@ test('branding and pattern assets exist and are non-empty', () => {
   for (const file of patternSvgs) {
     const fullPath = path.join('public', 'assets', 'patterns', file);
     assert.equal(fs.existsSync(fullPath), true, `Missing ${fullPath}`);
-    assert.ok(fs.readFileSync(fullPath, 'utf8').includes('<svg'), `Invalid SVG: ${fullPath}`);
+    const content = fs.readFileSync(fullPath, 'utf8');
+    assert.ok(content.includes('<svg'), `Invalid SVG: ${fullPath}`);
+    assert.ok(
+      content.includes('id="layer-tullegrond"'),
+      `Missing layer-tullegrond in ${fullPath}`,
+    );
+    assert.ok(
+      content.includes('id="layer-stations"'),
+      `Missing layer-stations in ${fullPath}`,
+    );
   }
 });
 

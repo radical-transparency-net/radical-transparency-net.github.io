@@ -8,6 +8,7 @@ import {
 } from '../../data/home';
 import { Card } from '../common/Card';
 import { Badge } from '../common/Badge';
+import { InteractiveHexMap } from '../cartography/InteractiveHexMap';
 
 export const OverviewNarrativeSection: React.FC = () => {
   return (
@@ -96,16 +97,11 @@ export const OverviewNarrativeSection: React.FC = () => {
                 <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
               </Link>
             </div>
-            <Link
-              to="/patterns"
-              className="block rounded-lg bg-surface-container-low p-space-sm border border-surface-container-high/40 hover:border-secondary/40 transition-colors"
-            >
-              <img
-                src="./assets/patterns/rt-patterns-overview.svg"
-                alt="Master Map of Radical Transparency Linkset Usage Patterns RT-P01 to RT-P10"
-                className="w-full max-w-full h-auto mx-auto"
-              />
-            </Link>
+            <InteractiveHexMap
+              mapId="rt-patterns-overview"
+              initialView="fit"
+              compact
+            />
           </div>
 
           <div className="flex flex-col gap-space-sm">
