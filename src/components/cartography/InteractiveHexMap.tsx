@@ -16,6 +16,7 @@ import {
 import { getHexMapById } from '../../data/cartography';
 import { CartographyLegend } from './CartographyLegend';
 import { HexMapSvg, type HexMapHoverInfo } from './HexMapSvg';
+import { hasMultiTierZones, MobileMapOutline } from './MobileMapOutline';
 
 export interface InteractiveHexMapProps {
   mapId: string;
@@ -23,6 +24,7 @@ export interface InteractiveHexMapProps {
   compact?: boolean;
   showLegendDefault?: boolean;
   theme?: ThemeMode;
+  mobileGuide?: boolean;
 }
 
 /** Return theme-calibrated status badge styling for internal and external map links. */
@@ -43,6 +45,7 @@ export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
   compact = false,
   showLegendDefault = false,
   theme = 'light',
+  mobileGuide,
 }) => {
   const navigate = useNavigate();
   const spec = useMemo(() => getHexMapById(mapId), [mapId]);
@@ -50,6 +53,7 @@ export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
     () => (spec ? computeMapLayout(spec, CARTOGRAPHY_TOKENS) : null),
     [spec],
   );
+  const showMobileGuide = Boolean(spec && (mobileGuide ?? hasMultiTierZones(spec)));
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const gestureGuardRef = useRef<TapPanGuard | null>(null);
@@ -62,11 +66,13 @@ export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
   const [zoomFactor, setZoomFactor] = useState<number>(1);
   const [showLegend, setShowLegend] = useState<boolean>(showLegendDefault);
   const [activeInfo, setActiveInfo] = useState<HexMapHoverInfo | null>(null);
+  const [mobileView, setMobileView] = useState<'auto' | 'guide' | 'map'>('auto');
 
   useEffect(() => {
     setZoomMode(initialView);
     setZoomFactor(1);
     setActiveInfo(null);
+    setMobileView('auto');
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollLeft = 0;
     }
@@ -103,7 +109,7 @@ export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
     }
 
     return undefined;
-  }, [spec]);
+  }, [spec, mobileView]);
 
   const canTriggerClick = useCallback(
     () => gestureGuardRef.current?.canTriggerClick() ?? true,
@@ -192,130 +198,173 @@ export const InteractiveHexMap: React.FC<InteractiveHexMapProps> = ({
   const is100Active = zoomMode === 'manual' && Math.abs(zoomFactor - 1) < 0.01;
   const scalePercent = Math.round(viewport.effectiveScale * 100);
 
+  const interactiveWrapperCls =
+    showMobileGuide && mobileView !== 'map'
+      ? 'hidden md:flex flex-col gap-space-sm'
+      : 'flex flex-col gap-space-sm';
+  const outlineWrapperCls = mobileView === 'map' ? 'hidden' : 'md:hidden';
+
   return (
     <div className={`flex flex-col gap-space-sm rounded-xl border ${compact ? 'p-space-sm' : 'p-space-md'} ${shellCls}`}>
-      <div className="flex flex-wrap items-center justify-between gap-space-xs">
-        <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Map viewport controls">
+      {showMobileGuide && (
+        <div
+          role="group"
+          aria-label="Mobile map view mode"
+          className="md:hidden grid grid-cols-2 gap-1.5"
+        >
           <button
             type="button"
-            onClick={() => stepZoom(-ZOOM_STEP)}
-            disabled={atMinZoom}
-            aria-label="Zoom out"
-            className={`px-2 py-1 rounded border text-body-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${btnBase}`}
+            onClick={() => setMobileView('guide')}
+            aria-pressed={mobileView !== 'map'}
+            className={`min-h-[38px] px-3 py-1.5 rounded border text-body-sm font-semibold transition-colors ${
+              mobileView !== 'map' ? btnActive : btnBase
+            }`}
           >
-            -
+            Guided View
           </button>
           <button
             type="button"
-            onClick={handleFit}
-            aria-pressed={zoomMode === 'fit'}
-            className={`px-2.5 py-1 rounded border text-body-sm font-semibold transition-colors ${zoomMode === 'fit' ? btnActive : btnBase}`}
+            onClick={() => setMobileView('map')}
+            aria-pressed={mobileView === 'map'}
+            className={`min-h-[38px] px-3 py-1.5 rounded border text-body-sm font-semibold transition-colors ${
+              mobileView === 'map' ? btnActive : btnBase
+            }`}
           >
-            Fit
+            Interactive Map
           </button>
-          <button
-            type="button"
-            onClick={handleReset100}
-            aria-pressed={is100Active}
-            className={`px-2.5 py-1 rounded border text-body-sm font-semibold transition-colors ${is100Active ? btnActive : btnBase}`}
-          >
-            100%
-          </button>
-          <button
-            type="button"
-            onClick={() => stepZoom(ZOOM_STEP)}
-            disabled={atMaxZoom}
-            aria-label="Zoom in"
-            className={`px-2 py-1 rounded border text-body-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${btnBase}`}
-          >
-            +
-          </button>
-          <span className={`ml-1 font-label-code-sm text-label-code-sm ${mutedTextCls}`}>
-            {scalePercent}%
-          </span>
+        </div>
+      )}
+
+      {showMobileGuide && (
+        <div className={outlineWrapperCls}>
+          <MobileMapOutline spec={spec} theme={theme} />
+        </div>
+      )}
+
+      <div className={interactiveWrapperCls}>
+        <div className="flex flex-wrap items-center justify-between gap-space-xs">
+          <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Map viewport controls">
+            <button
+              type="button"
+              onClick={() => stepZoom(-ZOOM_STEP)}
+              disabled={atMinZoom}
+              aria-label="Zoom out"
+              className={`min-h-[36px] min-w-[36px] px-2 py-1 rounded border text-body-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${btnBase}`}
+            >
+              -
+            </button>
+            <button
+              type="button"
+              onClick={handleFit}
+              aria-pressed={zoomMode === 'fit'}
+              className={`min-h-[36px] px-2.5 py-1 rounded border text-body-sm font-semibold transition-colors ${zoomMode === 'fit' ? btnActive : btnBase}`}
+            >
+              Fit
+            </button>
+            <button
+              type="button"
+              onClick={handleReset100}
+              aria-pressed={is100Active}
+              className={`min-h-[36px] px-2.5 py-1 rounded border text-body-sm font-semibold transition-colors ${is100Active ? btnActive : btnBase}`}
+            >
+              100%
+            </button>
+            <button
+              type="button"
+              onClick={() => stepZoom(ZOOM_STEP)}
+              disabled={atMaxZoom}
+              aria-label="Zoom in"
+              className={`min-h-[36px] min-w-[36px] px-2 py-1 rounded border text-body-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${btnBase}`}
+            >
+              +
+            </button>
+            <span className={`ml-1 font-label-code-sm text-label-code-sm ${mutedTextCls}`}>
+              {scalePercent}%
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-space-xs">
+            {viewport.isScrollable && (
+              <span
+                className={`px-2.5 py-0.5 rounded-full border font-label-code-sm text-label-code-sm ${
+                  isDark
+                    ? 'border-[#2b3f57] bg-[#13253b] text-[#9db0ca]'
+                    : 'border-outline-variant/60 bg-surface-container text-on-surface-variant'
+                }`}
+              >
+                Scroll horizontally to pan
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowLegend((prev) => !prev)}
+              aria-pressed={showLegend}
+              aria-expanded={showLegend}
+              className={`min-h-[36px] px-2.5 py-1 rounded border text-body-sm font-semibold transition-colors ${showLegend ? btnActive : btnBase}`}
+            >
+              Legend
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-space-xs">
-          {viewport.isScrollable && (
-            <span
-              className={`px-2.5 py-0.5 rounded-full border font-label-code-sm text-label-code-sm ${
-                isDark
-                  ? 'border-[#2b3f57] bg-[#13253b] text-[#9db0ca]'
-                  : 'border-outline-variant/60 bg-surface-container text-on-surface-variant'
-              }`}
-            >
-              Scroll horizontally to pan
+        <div
+          ref={scrollContainerRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => gestureGuardRef.current?.onPointerCancel()}
+          onKeyDownCapture={() => gestureGuardRef.current?.onKeyDownCapture()}
+          onFocusCapture={() => gestureGuardRef.current?.onFocusCapture()}
+          onClick={() => gestureGuardRef.current?.onClick()}
+          className={`w-full overflow-x-auto overscroll-x-contain touch-pan-x touch-pan-y rounded-lg border ${
+            isDark ? 'border-[#213145]' : 'border-surface-container-high/60'
+          }`}
+        >
+          <HexMapSvg
+            spec={spec}
+            theme={theme}
+            activeTargetId={activeInfo?.id ?? null}
+            onHoverTarget={setActiveInfo}
+            onNavigateInternal={handleNavigateInternal}
+            canTriggerClick={canTriggerClick}
+            className={svgClassName}
+            style={svgStyle}
+          />
+        </div>
+
+        <div
+          aria-live="polite"
+          className={`min-h-[44px] flex flex-wrap items-center justify-between gap-space-xs rounded-lg border px-3 py-2 ${barCls}`}
+        >
+          {activeInfo ? (
+            <>
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded font-label-code-sm text-label-code-sm font-semibold ${getStatusBadgeClasses(activeInfo.target.kind, theme)}`}
+                >
+                  {activeInfo.target.kind === 'internal'
+                    ? `Pattern → ${activeInfo.target.label}`
+                    : `External Spec ↗ ${activeInfo.target.label}`}
+                </span>
+                <span className="font-body-sm text-body-sm sm:truncate">
+                  {activeInfo.target.description}
+                </span>
+              </div>
+              <span className={`font-label-code-sm text-label-code-sm shrink-0 ${mutedTextCls}`}>
+                {activeInfo.target.kind === 'external'
+                  ? 'Opens in new tab'
+                  : 'Click or press Enter to open'}
+              </span>
+            </>
+          ) : (
+            <span className={`font-body-sm text-body-sm ${mutedTextCls}`}>
+              Hover, tap, or focus any station or relation thread to inspect its destination.
             </span>
           )}
-          <button
-            type="button"
-            onClick={() => setShowLegend((prev) => !prev)}
-            aria-pressed={showLegend}
-            aria-expanded={showLegend}
-            className={`px-2.5 py-1 rounded border text-body-sm font-semibold transition-colors ${showLegend ? btnActive : btnBase}`}
-          >
-            Legend
-          </button>
         </div>
-      </div>
 
-      <div
-        ref={scrollContainerRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={() => gestureGuardRef.current?.onPointerCancel()}
-        onKeyDownCapture={() => gestureGuardRef.current?.onKeyDownCapture()}
-        onFocusCapture={() => gestureGuardRef.current?.onFocusCapture()}
-        onClick={() => gestureGuardRef.current?.onClick()}
-        className={`w-full overflow-x-auto overscroll-x-contain rounded-lg border ${
-          isDark ? 'border-[#213145]' : 'border-surface-container-high/60'
-        }`}
-      >
-        <HexMapSvg
-          spec={spec}
-          theme={theme}
-          activeTargetId={activeInfo?.id ?? null}
-          onHoverTarget={setActiveInfo}
-          onNavigateInternal={handleNavigateInternal}
-          canTriggerClick={canTriggerClick}
-          className={svgClassName}
-          style={svgStyle}
-        />
+        {showLegend && <CartographyLegend theme={theme} compact={compact} />}
       </div>
-
-      <div
-        aria-live="polite"
-        className={`min-h-[44px] flex flex-wrap items-center justify-between gap-space-xs rounded-lg border px-3 py-2 ${barCls}`}
-      >
-        {activeInfo ? (
-          <>
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <span
-                className={`inline-flex items-center px-2 py-0.5 rounded font-label-code-sm text-label-code-sm font-semibold ${getStatusBadgeClasses(activeInfo.target.kind, theme)}`}
-              >
-                {activeInfo.target.kind === 'internal'
-                  ? `Pattern → ${activeInfo.target.label}`
-                  : `External Spec ↗ ${activeInfo.target.label}`}
-              </span>
-              <span className="font-body-sm text-body-sm truncate">
-                {activeInfo.target.description}
-              </span>
-            </div>
-            <span className={`font-label-code-sm text-label-code-sm shrink-0 ${mutedTextCls}`}>
-              {activeInfo.target.kind === 'external'
-                ? 'Opens in new tab'
-                : 'Click or press Enter to open'}
-            </span>
-          </>
-        ) : (
-          <span className={`font-body-sm text-body-sm ${mutedTextCls}`}>
-            Hover or focus any station or relation thread to inspect its destination.
-          </span>
-        )}
-      </div>
-
-      {showLegend && <CartographyLegend theme={theme} compact={compact} />}
     </div>
   );
 };

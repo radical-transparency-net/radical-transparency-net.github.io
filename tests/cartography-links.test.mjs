@@ -311,6 +311,43 @@ test('overview and profile-subjects maps have clean non-overlapping zones and la
       const topZones = layout.zones.filter((z) => z.shade === 0);
       const suite = layout.zones.find((z) => z.shade === 1);
       const clusters = layout.zones.filter((z) => z.shade === 2);
+
+      assert.ok(
+        layout.width / layout.height >= 1.25,
+        `Overview map must use a balanced landscape aspect ratio (>= 1.25), got ${(
+          layout.width / layout.height
+        ).toFixed(2)}`,
+      );
+
+      const getYBounds = (zone) => {
+        const ys = zone.points.map((p) => p[1]);
+        return { minY: Math.min(...ys), maxY: Math.max(...ys) };
+      };
+
+      const topBounds = topZones.map(getYBounds);
+      assert.ok(
+        Math.max(...topBounds.map((b) => b.minY)) - Math.min(...topBounds.map((b) => b.minY)) <= 2,
+        'Top-tier zones must share aligned top Y bounds',
+      );
+      assert.ok(
+        Math.max(...topBounds.map((b) => b.maxY)) - Math.min(...topBounds.map((b) => b.maxY)) <= 2,
+        'Top-tier zones must share aligned bottom Y bounds',
+      );
+
+      const clusterBounds = clusters.map(getYBounds);
+      assert.ok(
+        Math.max(...clusterBounds.map((b) => b.minY)) -
+          Math.min(...clusterBounds.map((b) => b.minY)) <=
+          2,
+        'Bottom-tier cluster zones must share aligned top Y bounds',
+      );
+      assert.ok(
+        Math.max(...clusterBounds.map((b) => b.maxY)) -
+          Math.min(...clusterBounds.map((b) => b.maxY)) <=
+          2,
+        'Bottom-tier cluster zones must share aligned bottom Y bounds',
+      );
+
       for (const tz of topZones) {
         assert.equal(polysOverlap(tz.points, suite.points), false, `${tz.id} overlaps suite`);
       }

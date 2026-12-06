@@ -270,7 +270,7 @@ test('PatternDiagramViewer, OverviewNarrativeSection, and Pattern pages integrat
   assert.match(patternsPageHtml, /RT-Patterns Overview/);
   assert.match(patternsPageHtml, /Resource vs\. Representation Profiling/);
 
-  // 6. OverviewNarrativeSection renders interactive Master Map (compact fit) and header link
+  // 6. OverviewNarrativeSection stacks Context & Problem Statement above full-width Master Map (auto view)
   const homeOverviewHtml = renderToStaticMarkup(
     React.createElement(
       StaticRouter,
@@ -281,4 +281,22 @@ test('PatternDiagramViewer, OverviewNarrativeSection, and Pattern pages integrat
   assert.match(homeOverviewHtml, /layer-tullegrond/);
   assert.match(homeOverviewHtml, /Inspect Interactive Overview/);
   assert.doesNotMatch(homeOverviewHtml, /<img[^>]+rt-patterns-overview\.svg/);
+
+  const problemIdx = homeOverviewHtml.indexOf('Context &amp; Problem Statement');
+  const mapIdx = homeOverviewHtml.indexOf('Master Map');
+  assert.ok(problemIdx >= 0 && mapIdx > problemIdx, 'Problem Statement must appear above Master Map');
+
+  assert.match(
+    homeOverviewHtml,
+    /<button[^>]+aria-pressed="false"[^>]*>Fit<\/button>/,
+    'OverviewNarrativeSection should use initialView="auto" so Fit is not active by default',
+  );
+
+  const overviewNarrativeSrc = fs.readFileSync(
+    path.resolve(REPO_ROOT, 'src/components/home/OverviewNarrativeSection.tsx'),
+    'utf8',
+  );
+  assert.match(overviewNarrativeSrc, /mapId="rt-patterns-overview"/);
+  assert.match(overviewNarrativeSrc, /initialView="auto"/);
+  assert.doesNotMatch(overviewNarrativeSrc, /lg:grid-cols-12[^>]*items-stretch/);
 });

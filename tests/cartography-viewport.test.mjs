@@ -313,3 +313,53 @@ test('zoom helpers disable out-of-range steps in fit/auto modes and avoid direct
   assert.match(getStatusBadgeClasses('internal', 'light'), /text-secondary/);
   assert.match(getStatusBadgeClasses('external', 'light'), /text-on-tertiary-container/);
 });
+
+test('InteractiveHexMap renders responsive mobile Guided View toggle for multi-tier overview maps only', async () => {
+  const { InteractiveHexMap } = await loadReactRouterTsxModule(
+    'src/components/cartography/InteractiveHexMap.tsx',
+  );
+
+  const overviewHtml = renderToStaticMarkup(
+    React.createElement(
+      StaticRouter,
+      { location: '/' },
+      React.createElement(InteractiveHexMap, { mapId: 'rt-patterns-overview' }),
+    ),
+  );
+
+  assert.match(overviewHtml, /Guided View/);
+  assert.match(overviewHtml, /Interactive Map/);
+  assert.match(overviewHtml, /aria-label="Structured ecosystem overview"/);
+
+  for (const heading of [
+    'IANA REGISTERS',
+    'IETF RFCs',
+    'WEB DISCOVERY &amp; SIGNPOSTING',
+    'PROFILES &amp; LIFECYCLE',
+    'APIs, SPLIT-UP &amp; LOCAL',
+    'DISCOVERY &amp; IDENTITY',
+  ]) {
+    assert.ok(overviewHtml.includes(heading), `Mobile Guided View missing section ${heading}`);
+  }
+
+  for (let i = 1; i <= 10; i++) {
+    const slug = `rt-p${String(i).padStart(2, '0')}`;
+    assert.ok(
+      overviewHtml.includes(`href="/patterns/${slug}"`),
+      `Mobile Guided View missing link for ${slug}`,
+    );
+  }
+
+  assert.match(overviewHtml, /target="_blank"/);
+  assert.match(overviewHtml, /Detached/);
+
+  const singlePatternHtml = renderToStaticMarkup(
+    React.createElement(
+      StaticRouter,
+      { location: '/patterns/rt-p01' },
+      React.createElement(InteractiveHexMap, { mapId: 'rt-p01-profile-declaration' }),
+    ),
+  );
+  assert.doesNotMatch(singlePatternHtml, /Guided View/);
+  assert.doesNotMatch(singlePatternHtml, /aria-label="Structured ecosystem overview"/);
+});
