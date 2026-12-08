@@ -11,9 +11,12 @@ const brandingFiles = [
   'apple-touch-icon.png',
 ];
 
-const patternSvgs = [
+const overviewSvgs = [
   'rt-patterns-overview.svg',
   'rt-patterns-profile-subjects.svg',
+];
+
+const hexPatternSvgs = [
   'rt-p01-profile-declaration.svg',
   'rt-p02-profile-composition.svg',
   'rt-p03-content-negotiation-menu.svg',
@@ -31,7 +34,18 @@ test('branding and pattern assets exist and are non-empty', () => {
     assert.equal(fs.existsSync(fullPath), true, `Missing ${fullPath}`);
     assert.ok(fs.statSync(fullPath).size > 0, `Empty ${fullPath}`);
   }
-  for (const file of patternSvgs) {
+  for (const file of overviewSvgs) {
+    const fullPath = path.join('public', 'assets', 'patterns', file);
+    assert.equal(fs.existsSync(fullPath), true, `Missing ${fullPath}`);
+    const content = fs.readFileSync(fullPath, 'utf8');
+    assert.ok(content.includes('<svg'), `Invalid SVG: ${fullPath}`);
+    assert.equal(
+      content.includes('id="layer-tullegrond"'),
+      false,
+      `Overview SVG must preserve original non-hexagonal Inkscape diagram: ${fullPath}`,
+    );
+  }
+  for (const file of hexPatternSvgs) {
     const fullPath = path.join('public', 'assets', 'patterns', file);
     assert.equal(fs.existsSync(fullPath), true, `Missing ${fullPath}`);
     const content = fs.readFileSync(fullPath, 'utf8');

@@ -75,8 +75,6 @@ export const PatternsPage: React.FC = () => {
             </h2>
           </div>
           <PatternDiagramViewer
-            mapId={patternsOverviewMeta.overviewMapId}
-            secondaryMapId={patternsOverviewMeta.subjectsMapId}
             svgPath={patternsOverviewMeta.overviewSvgPath}
             secondarySvgPath={patternsOverviewMeta.subjectsSvgPath}
             primaryLabel="RT-Patterns Overview"

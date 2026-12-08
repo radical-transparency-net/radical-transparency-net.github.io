@@ -130,17 +130,9 @@ test('patternsData covers RT-P01 to RT-P10 with valid SVGs, mapIds, anchors, and
     { prevId: 'rt-p09', next: null },
   );
 
-  // Overview map IDs resolve cleanly
-  assert.equal(patternsOverviewMeta.overviewMapId, 'rt-patterns-overview');
-  assert.equal(patternsOverviewMeta.subjectsMapId, 'rt-patterns-profile-subjects');
-  assert.ok(
-    getHexMapById(patternsOverviewMeta.overviewMapId),
-    `Missing hex map for overviewMapId: ${patternsOverviewMeta.overviewMapId}`,
-  );
-  assert.ok(
-    getHexMapById(patternsOverviewMeta.subjectsMapId),
-    `Missing hex map for subjectsMapId: ${patternsOverviewMeta.subjectsMapId}`,
-  );
+  // Overview diagrams use static original SVGs (no hex-lace map IDs)
+  assert.equal('overviewMapId' in patternsOverviewMeta, false);
+  assert.equal('subjectsMapId' in patternsOverviewMeta, false);
 
   // Overview SVGs exist
   for (const rel of [patternsOverviewMeta.overviewSvgPath, patternsOverviewMeta.subjectsSvgPath]) {
@@ -258,7 +250,7 @@ test('PatternDiagramViewer, OverviewNarrativeSection, and Pattern pages integrat
   assert.match(rtP01DetailHtml, /layer-tullegrond/);
   assert.match(rtP01DetailHtml, /href="#\/patterns\/rt-p02"/);
 
-  // 5. PatternsPage renders interactive overview map with toggle controls
+  // 5. PatternsPage renders original static overview SVG with toggle controls
   const patternsPageHtml = renderToStaticMarkup(
     React.createElement(
       StaticRouter,
@@ -266,11 +258,12 @@ test('PatternDiagramViewer, OverviewNarrativeSection, and Pattern pages integrat
       React.createElement(PatternsPage),
     ),
   );
-  assert.match(patternsPageHtml, /layer-tullegrond/);
+  assert.match(patternsPageHtml, /<img[^>]+src="\.\/assets\/patterns\/rt-patterns-overview\.svg"/);
+  assert.doesNotMatch(patternsPageHtml, /layer-tullegrond/);
   assert.match(patternsPageHtml, /RT-Patterns Overview/);
   assert.match(patternsPageHtml, /Resource vs\. Representation Profiling/);
 
-  // 6. OverviewNarrativeSection stacks Context & Problem Statement above full-width Master Map (auto view)
+  // 6. OverviewNarrativeSection stacks Context & Problem Statement above static Master Map preview
   const homeOverviewHtml = renderToStaticMarkup(
     React.createElement(
       StaticRouter,
@@ -278,25 +271,20 @@ test('PatternDiagramViewer, OverviewNarrativeSection, and Pattern pages integrat
       React.createElement(OverviewNarrativeSection),
     ),
   );
-  assert.match(homeOverviewHtml, /layer-tullegrond/);
+  assert.match(homeOverviewHtml, /<img[^>]+src="\.\/assets\/patterns\/rt-patterns-overview\.svg"/);
+  assert.match(homeOverviewHtml, /href="\/patterns"/);
   assert.match(homeOverviewHtml, /Inspect Interactive Overview/);
-  assert.doesNotMatch(homeOverviewHtml, /<img[^>]+rt-patterns-overview\.svg/);
+  assert.doesNotMatch(homeOverviewHtml, /layer-tullegrond/);
 
   const problemIdx = homeOverviewHtml.indexOf('Context &amp; Problem Statement');
   const mapIdx = homeOverviewHtml.indexOf('Master Map');
   assert.ok(problemIdx >= 0 && mapIdx > problemIdx, 'Problem Statement must appear above Master Map');
 
-  assert.match(
-    homeOverviewHtml,
-    /<button[^>]+aria-pressed="false"[^>]*>Fit<\/button>/,
-    'OverviewNarrativeSection should use initialView="auto" so Fit is not active by default',
-  );
-
   const overviewNarrativeSrc = fs.readFileSync(
     path.resolve(REPO_ROOT, 'src/components/home/OverviewNarrativeSection.tsx'),
     'utf8',
   );
-  assert.match(overviewNarrativeSrc, /mapId="rt-patterns-overview"/);
-  assert.match(overviewNarrativeSrc, /initialView="auto"/);
+  assert.match(overviewNarrativeSrc, /rt-patterns-overview\.svg/);
+  assert.doesNotMatch(overviewNarrativeSrc, /InteractiveHexMap/);
   assert.doesNotMatch(overviewNarrativeSrc, /lg:grid-cols-12[^>]*items-stretch/);
 });
