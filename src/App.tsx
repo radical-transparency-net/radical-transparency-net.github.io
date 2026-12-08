@@ -2,6 +2,7 @@ import React from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
+import { LaceBackdrop } from './components/layout/LaceBackdrop';
 import { ScrollToTop } from './components/layout/ScrollToTop';
 import { HomePage } from './pages/HomePage';
 import { PatternsPage } from './pages/PatternsPage';
@@ -16,9 +17,10 @@ export const App: React.FC = () => {
   return (
     <HashRouter>
       <ScrollToTop />
-      <div className="min-h-screen bg-background text-on-surface flex flex-col font-body-md antialiased">
+      <div className="relative min-h-screen bg-background text-on-surface flex flex-col font-body-md antialiased">
+        <LaceBackdrop />
         <Header />
-        <main className="flex-1 w-full pt-16">
+        <main className="relative z-10 flex-1 w-full pt-16">
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/patterns" element={<PatternsPage />} />

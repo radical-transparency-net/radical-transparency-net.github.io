@@ -3,7 +3,7 @@ import { siteConfig } from '../../data/siteConfig';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="w-full bg-surface-container-lowest border-t border-surface-container-high/40 shadow-[0_-1px_8px_rgba(0,0,0,0.02)]">
+    <footer className="relative z-10 w-full bg-surface-container-lowest border-t border-surface-container-high/40 shadow-[0_-1px_8px_rgba(0,0,0,0.02)]">
       <div className="max-w-[1440px] mx-auto px-margin py-space-xl">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-gutter-desktop mb-space-xl">
           {/* Brand & VLIZ Organization Column */}
