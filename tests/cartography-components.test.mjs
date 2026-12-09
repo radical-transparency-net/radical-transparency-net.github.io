@@ -87,7 +87,7 @@ test('HexMapSvg scopes defs IDs per instance, renders native links, and legend c
   const { CARTOGRAPHY_TOKENS } = await loadTsModule('src/cartography/tokens.ts');
 
   const p01 = getHexMapById('rt-p01-profile-declaration');
-  const subjects = getHexMapById('rt-patterns-profile-subjects');
+  const p02 = getHexMapById('rt-p02-profile-composition');
 
   // Review Focus #3: two concurrent maps must not share mask/gradient IDs
   const html = renderToStaticMarkup(
@@ -95,7 +95,7 @@ test('HexMapSvg scopes defs IDs per instance, renders native links, and legend c
       React.Fragment,
       null,
       React.createElement(HexMapSvg, { spec: p01 }),
-      React.createElement(HexMapSvg, { spec: subjects }),
+      React.createElement(HexMapSvg, { spec: p02 }),
     ),
   );
   const maskIds = [...html.matchAll(/<mask[^>]+id="([^"]+)"/g)].map((m) => m[1]);
@@ -149,7 +149,6 @@ test('HexMapSvg renders 5 layers, hit targets, active dimming, detached rim, dar
   const { linkRegistry } = await loadTsModule('src/data/cartography/linkRegistry.ts');
 
   const p01 = getHexMapById('rt-p01-profile-declaration');
-  const overview = getHexMapById('rt-patterns-overview');
 
   // Active edge dims non-active edges to opacity="0.45" and illuminates active edge halo
   const p01ActiveHtml = renderToStaticMarkup(
@@ -187,10 +186,25 @@ test('HexMapSvg renders 5 layers, hit targets, active dimming, detached rim, dar
     assert.doesNotMatch(mapSvg, /NaN|Infinity|undefined/, `Non-finite output on ${mapId}`);
   }
 
-  // Detached RT-P10 station rim on overview map
-  const overviewHtml = renderToStaticMarkup(React.createElement(HexMapSvg, { spec: overview }));
-  assert.match(overviewHtml, /node-hex-detached/);
-  assert.match(overviewHtml, /stroke-dasharray="4 3"/);
+  // Detached station rim rendering
+  const detachedSpec = {
+    id: 'detached-fixture',
+    title: 'Detached Fixture',
+    nodes: {
+      detached_node: {
+        col: 2,
+        row: 0,
+        kind: 'linkset',
+        detached: true,
+        label: '<detached>',
+        label_pos: 'E',
+      },
+    },
+    edges: [],
+  };
+  const detachedHtml = renderToStaticMarkup(React.createElement(HexMapSvg, { spec: detachedSpec }));
+  assert.match(detachedHtml, /node-hex-detached/);
+  assert.match(detachedHtml, /stroke-dasharray="4 3"/);
 
   // Zero dangerouslySetInnerHTML in component sources
   const hexMapSrc = fs.readFileSync(

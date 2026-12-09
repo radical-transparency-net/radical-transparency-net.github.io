@@ -188,7 +188,7 @@ test('InteractiveHexMap renders toolbar, status strip, optional legend, and hand
       StaticRouter,
       { location: '/' },
       React.createElement(InteractiveHexMap, {
-        mapId: 'rt-patterns-overview',
+        mapId: 'rt-p07-catalog-assistance',
         initialView: 'fit',
         compact: true,
         showLegendDefault: true,
@@ -312,4 +312,59 @@ test('zoom helpers disable out-of-range steps in fit/auto modes and avoid direct
   assert.match(getStatusBadgeClasses('external', 'dark'), /text-\[#72e6c4\]/);
   assert.match(getStatusBadgeClasses('internal', 'light'), /text-secondary/);
   assert.match(getStatusBadgeClasses('external', 'light'), /text-on-tertiary-container/);
+});
+
+test('MobileMapOutline renders structured Guided View for multi-tier zoned specs while single-pattern InteractiveHexMap omits it', async () => {
+  const { InteractiveHexMap } = await loadReactRouterTsxModule(
+    'src/components/cartography/InteractiveHexMap.tsx',
+  );
+  const { MobileMapOutline, hasMultiTierZones } = await loadReactRouterTsxModule(
+    'src/components/cartography/MobileMapOutline.tsx',
+  );
+
+  const multiTierSpec = {
+    id: 'multi-tier-fixture',
+    title: 'Multi-tier Fixture',
+    zones: [
+      { id: 'z-top', label: 'IETF RFCs', shape: 'hex_hull', nodes: ['rfc_8288'], shade: 0 },
+      { id: 'z-suite', label: 'RT PATTERN SUITE', shape: 'hex_hull', nodes: ['rt_p01', 'rt_p10'], shade: 1 },
+      { id: 'z-cluster', label: 'PROFILES & LIFECYCLE', shape: 'hex_hull', nodes: ['rt_p01', 'rt_p10'], shade: 2 },
+    ],
+    nodes: {
+      rfc_8288: { col: 0, row: 0, kind: 'concept', label: 'RFC 8288\nWeb Linking', label_pos: 'S', linkRef: 'rfc-8288' },
+      rt_p01: { col: 0, row: 4, kind: 'profile', label: 'RT-P01\nProfile Declaration', label_pos: 'S', linkRef: 'rt-p01' },
+      rt_p10: { col: 2, row: 4, kind: 'linkset', detached: true, label: 'RT-P10\nDetached Local Storage', label_pos: 'S', linkRef: 'rt-p10' },
+    },
+    edges: [
+      { from: 'rt_p01', to: 'rfc_8288', rel: 'rel=profile', family: 'conformity', linkRef: 'rfc-8288' },
+    ],
+  };
+
+  assert.equal(hasMultiTierZones(multiTierSpec), true);
+
+  const outlineHtml = renderToStaticMarkup(
+    React.createElement(
+      StaticRouter,
+      { location: '/' },
+      React.createElement(MobileMapOutline, { spec: multiTierSpec }),
+    ),
+  );
+
+  assert.match(outlineHtml, /aria-label="Structured ecosystem overview"/);
+  assert.ok(outlineHtml.includes('IETF RFCs'));
+  assert.ok(outlineHtml.includes('PROFILES &amp; LIFECYCLE'));
+  assert.ok(outlineHtml.includes('href="/patterns/rt-p01"'));
+  assert.ok(outlineHtml.includes('href="/patterns/rt-p10"'));
+  assert.match(outlineHtml, /target="_blank"/);
+  assert.match(outlineHtml, /Detached/);
+
+  const singlePatternHtml = renderToStaticMarkup(
+    React.createElement(
+      StaticRouter,
+      { location: '/patterns/rt-p01' },
+      React.createElement(InteractiveHexMap, { mapId: 'rt-p01-profile-declaration' }),
+    ),
+  );
+  assert.doesNotMatch(singlePatternHtml, /Guided View/);
+  assert.doesNotMatch(singlePatternHtml, /aria-label="Structured ecosystem overview"/);
 });

@@ -40,7 +40,7 @@ export const PatternDetailPage: React.FC = () => {
   return (
     <div className="flex flex-col w-full pb-space-xl">
       {/* Header Band */}
-      <section className="w-full bg-surface-container-low py-space-xl border-b border-surface-container-high/40">
+      <section className="w-full bg-surface-container-low/80 py-space-xl border-b border-surface-container-high/40">
         <div className="max-w-[1440px] mx-auto px-margin">
           <div className="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant mb-space-md">
             <Link to="/patterns" className="hover:text-on-surface hover:underline">

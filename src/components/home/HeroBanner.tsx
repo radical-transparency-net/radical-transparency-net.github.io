@@ -5,7 +5,7 @@ import { siteConfig } from '../../data/siteConfig';
 
 export const HeroBanner: React.FC = () => {
   return (
-    <section className="relative w-full bg-surface-container-low py-space-xl border-b border-surface-container-high/40">
+    <section className="relative overflow-hidden w-full bg-surface-container-low/80 py-space-xl border-b border-surface-container-high/40">
       <div className="absolute -top-32 right-1/4 w-96 h-96 rounded-full bg-secondary/5 blur-3xl pointer-events-none" />
       <div className="absolute top-10 right-10 w-80 h-80 rounded-full bg-on-tertiary-container/5 blur-3xl pointer-events-none" />
 

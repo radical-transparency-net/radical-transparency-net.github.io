@@ -7,7 +7,7 @@ import { Badge } from '../components/common/Badge';
 export const ToolsPage: React.FC = () => {
   return (
     <div className="flex flex-col w-full pb-space-xl">
-      <section className="w-full bg-surface-container-low py-space-xl border-b border-surface-container-high/40">
+      <section className="w-full bg-surface-container-low/80 py-space-xl border-b border-surface-container-high/40">
         <div className="max-w-[1440px] mx-auto px-margin">
           <div className="flex flex-wrap items-center gap-space-sm mb-space-md">
             <Badge variant="secondary">Ecosystem Tooling</Badge>

@@ -29,8 +29,6 @@ export const patternsOverviewMeta = {
   ],
   respecUrl: RESPEC_BASE,
   repoUrl: 'https://github.com/radical-transparency-net/spec-linkset-usage-patterns',
-  overviewMapId: 'rt-patterns-overview',
-  subjectsMapId: 'rt-patterns-profile-subjects',
   overviewSvgPath: './assets/patterns/rt-patterns-overview.svg',
   subjectsSvgPath: './assets/patterns/rt-patterns-profile-subjects.svg',
 };

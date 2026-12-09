@@ -8,7 +8,6 @@ import {
 } from '../../data/home';
 import { Card } from '../common/Card';
 import { Badge } from '../common/Badge';
-import { InteractiveHexMap } from '../cartography/InteractiveHexMap';
 
 export const OverviewNarrativeSection: React.FC = () => {
   return (
@@ -46,9 +45,9 @@ export const OverviewNarrativeSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Problem Statement + Master Map Preview */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-desktop items-stretch">
-        <Card hoverEffect={false} className="lg:col-span-7 flex flex-col justify-between gap-space-md">
+      {/* Problem Statement Above Full-Width Master Map */}
+      <div className="flex flex-col gap-space-xl">
+        <Card hoverEffect={false} className="w-full flex flex-col gap-space-md">
           <div>
             <span className="font-badge-caps text-badge-caps uppercase tracking-wider text-secondary font-semibold">
               Context &amp; Problem Statement
@@ -56,16 +55,18 @@ export const OverviewNarrativeSection: React.FC = () => {
             <h2 className="font-headline-md text-headline-md text-on-surface font-bold mt-1 mb-space-sm">
               From Assumed Compatibility to Maximum Boredom
             </h2>
-            <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed mb-space-md">
-              {homeProblemStatement.assumedCompatibility}
-            </p>
-            <div className="p-space-md rounded-lg bg-surface-container-low border-l-4 border-on-tertiary-container">
-              <span className="font-badge-caps text-badge-caps uppercase tracking-wider text-on-tertiary-container block mb-1">
-                Technical Definition · The Declare Step
-              </span>
-              <p className="font-body-md text-body-md text-on-surface leading-relaxed">
-                {homeProblemStatement.declareDefinition}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+              <p className="lg:col-span-7 font-body-md text-body-md text-on-surface-variant leading-relaxed">
+                {homeProblemStatement.assumedCompatibility}
               </p>
+              <div className="lg:col-span-5 p-space-md rounded-lg bg-surface-container-low border-l-4 border-on-tertiary-container">
+                <span className="font-badge-caps text-badge-caps uppercase tracking-wider text-on-tertiary-container block mb-1">
+                  Technical Definition · The Declare Step
+                </span>
+                <p className="font-body-md text-body-md text-on-surface leading-relaxed">
+                  {homeProblemStatement.declareDefinition}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -85,26 +86,35 @@ export const OverviewNarrativeSection: React.FC = () => {
           </div>
         </Card>
 
-        <Card hoverEffect={false} className="lg:col-span-5 flex flex-col justify-between gap-space-md">
-          <div>
-            <div className="flex items-center justify-between gap-space-xs mb-space-sm">
+        <Card hoverEffect={false} className="w-full flex flex-col gap-space-md">
+          <div className="flex flex-wrap items-center justify-between gap-space-sm">
+            <div className="flex flex-wrap items-center gap-space-sm">
               <Badge variant="teal">Master Map</Badge>
-              <Link
-                to="/patterns"
-                className="font-label-code-sm text-label-code-sm font-semibold text-secondary hover:underline inline-flex items-center gap-1"
-              >
-                <span>Inspect Interactive Overview</span>
-                <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
-              </Link>
+              <h3 className="font-headline-sm text-headline-sm text-on-surface font-bold">
+                Ecosystem Overview · RT-P01 to RT-P10
+              </h3>
             </div>
-            <InteractiveHexMap
-              mapId="rt-patterns-overview"
-              initialView="fit"
-              compact
-            />
+            <Link
+              to="/patterns"
+              className="font-label-code-sm text-label-code-sm font-semibold text-secondary hover:underline inline-flex items-center gap-1"
+            >
+              <span>Inspect Interactive Overview</span>
+              <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+            </Link>
           </div>
 
-          <div className="flex flex-col gap-space-sm">
+          <Link
+            to="/patterns"
+            className="block rounded-lg bg-surface-container-low p-space-md border border-surface-container-high/40 hover:border-secondary/40 transition-colors"
+          >
+            <img
+              src="./assets/patterns/rt-patterns-overview.svg"
+              alt="Master Map of Radical Transparency Linkset Usage Patterns RT-P01 to RT-P10"
+              className="w-full max-w-full h-auto mx-auto"
+            />
+          </Link>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md pt-space-md border-t border-surface-container-high/40">
             {homeFoundationalStandards.map((group) => (
               <div key={group.category}>
                 <span className="font-badge-caps text-badge-caps uppercase tracking-wider text-outline block mb-1">
