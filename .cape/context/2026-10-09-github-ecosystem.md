@@ -24,11 +24,12 @@ We adopt functional **prefix grouping** so related repositories sort and discove
 | **Visual Branding** | `visuals-branding-design` | Official *Brugse Schelprand* logo, favicons, hex-lace cartography, and visual guidelines | `visuals-branding-design` | `visuals-branding-design` |
 | **Executable Tools** | `tool-*` | Standalone CLI or interactive client tools for extraction, analysis, editing, and verification | `wrx`<br>`webmap-ER` | `tool-wrx`<br>`tool-webmap-er`<br>*(planned: `tool-stitch`, `tool-cpurr`)*<br>*(note: grmp kept at [GitHub:VLIZ-opsci/grmp-](https://github.com/vliz-be-opsci?q=grmp)* ) |
 | **Reference Demonstrators** | `docker-*` | Standalone containerized testbeds demonstrating RT patterns and RDF publication | `lod_docker_webserver` | `docker-declare-ri`<br>*(live host: `demo-declare.radical-transparency.net`)* |
-| **Implementation Plans** | `planning-rt-*` | Organizational/domain analysis, service inventories, and rollout blueprints | *(New)* | `planning-rt-vliz`<br>*(future: `planning-rt-emodnet`, `planning-rt-sage`)* |
+| **Implementation Plans** | `planning-rt-*` | Federated organizational/system analysis, service inventories, and rollout workbooks | *(New)* | `planning-rt-vliz` *(VLIZ Core: MareGraph trio)*<br>*(neighbours/planned: `planning-rt-emobon`, `planning-rt-dams`, `planning-rt-scheldemonitor`, `planning-rt-emcm`, `planning-rt-ref-impl`, `planning-rt-emodnet`, `planning-rt-sage`)* |
+| **AI Agent Skills** | `ai-*` | Reusable AI assistant skills guiding both RT planning (`planning-rt/`) and developer implementation (`declaring-rt/`) | *(New)* | `ai-rt-superpowers` |
 | **Libraries / SDKs** | `lib-*` / `sdk-*` | Reusable protocol parsers, validators, and client SDKs | *(If needed)* | `lib-rt-someexample` |
 
 > [!NOTE]
-> The functional **prefix** convention (`spec-*`, `docker-*`, `tool-*`, `planning-rt-*`) supersedes earlier `-tool` / `-demo` suffix drafts (see `.cape/evolution/2026-12-08-repo-naming-prefix-and-planning-repos.md`). While repository renames (such as `wrx` → `tool-wrx` and `webmap-ER` → `tool-webmap-er`) are staged with the team, GitHub Pages publication paths and downstream references should be updated in a single coordinated sweep. For portal triage mapping, see [Portal Repository Triage & Asset Mapping Registry](2026-11-26-portal-repo-triage.md).
+> The functional **prefix** convention (`spec-*`, `docker-*`, `tool-*`, `planning-rt-*`, `ai-*`) supersedes earlier `-tool` / `-demo` suffix drafts (see `.cape/evolution/2026-12-08-repo-naming-prefix-and-planning-repos.md`). While repository renames (such as `wrx` → `tool-wrx` and `webmap-ER` → `tool-webmap-er`) are staged with the team, GitHub Pages publication paths and downstream references should be updated in a single coordinated sweep. For portal triage mapping, see [Portal Repository Triage & Asset Mapping Registry](2026-11-26-portal-repo-triage.md).
 
 ---
 
@@ -57,8 +58,11 @@ We adopt functional **prefix grouping** so related repositories sort and discove
 │ 4. tool-webmap-er (ex: webmap-ER)│ Visual browser-based editor for     │
 │                                  │ detecting & bridging pattern gaps.  │
 ├──────────────────────────────────┼─────────────────────────────────────┤
-│ 5. planning-rt-vliz              │ Domain analysis, service inventory, │
-│    (first `planning-rt-*` repo)  │ and rollout plans for VLIZ APIs.    │
+│ 5. planning-rt-vliz              │ VLIZ Core adoption workbook         │
+│    (federated `planning-rt-*`)   │ (MareGraph trio + api-catalog).     │
+├──────────────────────────────────┼─────────────────────────────────────┤
+│ 6. ai-rt-superpowers             │ AI agent skills (`planning-rt/`     │
+│                                  │ & `declaring-rt/`) for RT adoption. │
 └──────────────────────────────────┴─────────────────────────────────────┘
 ```
 
@@ -84,9 +88,12 @@ We adopt functional **prefix grouping** so related repositories sort and discove
 * **Role:** Visual, didactic browser application.
 * **Function:** Assists end-users and data stewards in visually inspecting an asset's web linking topology, detecting missing RT declarations, and interactively weaving conforming linksets.
 
-### 5. `planning-rt-vliz` (VLIZ Implementation & Rollout Blueprint)
-* **Role:** Concrete domain-level analysis and adoption planning repository (template for `planning-rt-*`).
-* **Function:** Maps VLIZ services (Aphia/WoRMS, MarineInfo, MarineRegions, EMO-BON `data.emobon.embrc.eu`) and a candidate central `api-catalog.vliz.be` hub against `RT-P01`–`RT-P10`, translating findings into `webmap-ER` designs and `grmp` monitoring checks.
+### 5. `planning-rt-vliz` (VLIZ Core Implementation Workbook)
+* **Role:** Inaugural instance of the federated `planning-rt-*` pattern (alongside future domain/system siblings such as `planning-rt-emobon`, `planning-rt-dams`, `planning-rt-scheldemonitor`, `planning-rt-emcm`, and `planning-rt-ref-impl`).
+* **Function:** Focuses on the VLIZ Core MareGraph trio (**MarineInfo**, **MarineRegions**, **Aphia/WoRMS**) and cross-service `api-catalog.vliz.be` exploration, recording verified *Before* baselines, `webmap-ER` target designs, and executable `grmp` monitoring suites (`Red → Green`).
+
+### 6. `ai-rt-superpowers` (AI Skills for Planning & Declaring RT)
+* **Role:** Shared agent skill repository organized around `./planning-rt/` (guided organizational analysis and service landscaping) and `./declaring-rt/` (developer-time reminders and implementation guidance aligned with organization-specific `planning-rt-*` targets).
 
 ---
 
@@ -108,7 +115,8 @@ A local symbolic link named `parent-org` pointing to `../` allows quick local ac
 ├── parent-directory/
 │   ├── radical-transparency-net.github.io/
 │   ├── docker-declare-ri/        # (ex: lod_docker_webserver)
-│   ├── planning-rt-vliz/         # VLIZ rollout blueprint
+│   ├── planning-rt-vliz/         # VLIZ Core rollout workbook
+│   ├── ai-rt-superpowers/        # Agent skills (planning-rt/, declaring-rt/)
 │   ├── wrx/                      # (planned: tool-wrx)
 │   ├── webmap-ER/                # (planned: tool-webmap-er)
 │   └── if-solutions-proposals/
